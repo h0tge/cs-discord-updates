@@ -68,3 +68,7 @@ DISCORD_WEBHOOK=... python cs2_notifier.py --send-entry 0   # send to a test cha
 - **First run:** only the newest entry is posted, not the whole feed. Set the repository variable `INITIAL_BACKFILL` to change how many, or to `0` to post nothing.
 - **When a webhook fails:** the others are not posted to again. The failed one is retried on the next run.
 - **Build ids** come from `api.steamcmd.net`, a third-party API. If it is down, the update alert is skipped, and patch notes still post as usual.
+
+## License
+
+[MIT](LICENSE). Not affiliated with Valve Corporation or Counter-Strike 2.
