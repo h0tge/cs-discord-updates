@@ -1,37 +1,69 @@
 name: Check CS2 Updates
+
 on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      send_entry:
+        description: "Test the format: send feed entry N (0 = newest) without touching state. Leave empty for a normal run."
+        required: false
+        default: ""
+
 permissions:
   contents: write
+
+# Two overlapping runs would both read the same state and both push.
+concurrency:
+  group: cs2-notifier
+  cancel-in-progress: false
+
 jobs:
   check-updates:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # A run that waited behind another (see concurrency) was triggered on an
+      # older commit; pull the state the previous run just pushed.
       - name: Pull latest state
-        run: git pull origin main
+        run: git pull --ff-only origin "${GITHUB_REF_NAME}"
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
+
       - name: Install dependencies
         run: pip install -r requirements.txt
+
       - name: Run notifier
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          DISCORD_PING_ROLE_ID: ${{ secrets.DISCORD_PING_ROLE_ID }}
-        run: python cs2_notifier.py
-      - name: Commit last_update.txt
+          DISCORD_WEBHOOKS: ${{ secrets.DISCORD_WEBHOOKS }}
+          BUILD_ALERTS: ${{ vars.BUILD_ALERTS || '1' }}
+          INITIAL_BACKFILL: ${{ vars.INITIAL_BACKFILL || '1' }}
+          SEND_ENTRY: ${{ inputs.send_entry }}
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add last_update.txt
-          git diff --cached --quiet || git commit -m "chore: update last seen patch ID"
-          git push
+          if [ -n "$SEND_ENTRY" ]; then
+            python cs2_notifier.py --send-entry "$SEND_ENTRY"
+          else
+            python cs2_notifier.py
+          fi
+
+      - name: Commit state
+        if: ${{ !inputs.send_entry }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last_update.txt state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: update notifier state"
+          for i in 1 2 3; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push; then exit 0; fi
+            sleep 5
+          done
+          exit 1
