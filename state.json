@@ -1,7 +1,16 @@
 {
-  "buildid": "26879581",
+  "buildid": "27045800",
   "last_patch_at": null,
   "last_published": null,
   "partial": null,
-  "pending_alert": null
+  "pending_alert": {
+    "buildid": "27045800",
+    "detected_at": 1796101807,
+    "messages": {
+      "dfa5c78bdb39": {
+        "id": "1577190040826806325",
+        "v2": true
+      }
+    }
+  }
 }
