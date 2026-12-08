@@ -3,14 +3,5 @@
   "last_patch_at": null,
   "last_published": null,
   "partial": null,
-  "pending_alert": {
-    "buildid": "27215354",
-    "detected_at": 1796693175,
-    "messages": {
-      "dfa5c78bdb39": {
-        "id": "1579670420204818535",
-        "v2": true
-      }
-    }
-  }
+  "pending_alert": null
 }
